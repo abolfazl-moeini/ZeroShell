@@ -212,6 +212,14 @@ class ZS_Engine {
                             $name = $name . " (" . $item . ")";
                         }
                         break;
+
+                    case 'path_regex':
+                        $pattern = isset($pathRule['pattern']) ? $pathRule['pattern'] : '';
+                        if ($pattern !== '' && @preg_match($pattern, $relPath)) {
+                            $hit = true;
+                            $name = $name . " (" . $item . ")";
+                        }
+                        break;
                 }
 
                 if ($hit) {

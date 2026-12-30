@@ -5067,6 +5067,116 @@ run_test('Engine Detection: Ngiler WebShell family and x.php sample detection', 
     }
 });
 
+run_test('Engine Detection: NOX shell v3 family, persistence loaders, state files, and path rules', function () use ($repoRoot) {
+    $rules = ZS_Rules::bundled();
+
+    // 1. Validate path_regex rule validation in ZS_Rules
+    assert_true(ZS_Rules::validateRule(array(
+        'id' => 'PATH-TEST-REGEX',
+        'type' => 'path_regex',
+        'pattern' => '/\/0-nox-[a-f0-9]{6}\.php$/i',
+    )), 'Valid path_regex rule must pass validation');
+    assert_false(ZS_Rules::validateRule(array(
+        'id' => 'PATH-TEST-BAD-MOD',
+        'type' => 'path_regex',
+        'pattern' => '/foo/e',
+    )), 'path_regex with /e modifier must be rejected');
+    assert_false(ZS_Rules::validateRule(array(
+        'id' => 'PATH-TEST-EMPTY',
+        'type' => 'path_regex',
+        'pattern' => '',
+    )), 'path_regex with empty pattern must be rejected');
+
+    // 2. Validate isScanExtension covers NOX .dat backups & state files without generic .dat noise
+    assert_true(ZS_Http::isScanExtension('.fdf30c.dat'), 'Hidden 6-hex .dat backup must be scanned');
+    assert_true(ZS_Http::isScanExtension('fdf30c.dat'), '6-hex .dat backup must be scanned');
+    assert_true(ZS_Http::isScanExtension('.nox_k.dat'), 'Hidden .nox_k.dat must be scanned');
+    assert_true(ZS_Http::isScanExtension('nox_s.dat'), 'nox_s.dat must be scanned');
+    assert_true(ZS_Http::isScanExtension('nox_f.dat'), 'nox_f.dat must be scanned');
+    assert_true(ZS_Http::isScanExtension('.nox_pw.dat'), '.nox_pw.dat must be scanned');
+    assert_true(ZS_Http::isScanExtension('.fw.php'), '.fw.php must be scanned');
+    assert_false(ZS_Http::isScanExtension('GeoLite2-Country.dat'), 'Generic .dat must not be scanned');
+    assert_false(ZS_Http::isScanExtension('cache.dat'), 'Generic cache.dat must not be scanned');
+
+    // 3. Synthetic main shell fixture
+    $mainPath = $repoRoot . '/tests/fixtures/nox_sample.php';
+    $mainContent = file_get_contents($mainPath);
+    $mainScan = ZS_Engine::scanFile($mainPath, basename($mainPath), $mainContent, ZS_Hash::normalized($mainContent), $rules, dirname($mainPath));
+    assert_true($mainScan['detected'], 'NOX synthetic sample must be detected');
+    assert_equals('malware', $mainScan['severity'], 'NOX synthetic sample severity must be malware');
+    assert_true(in_array('SIG-NOX-VERIFY-01', $mainScan['rule_ids']), 'Must match SIG-NOX-VERIFY-01');
+    assert_true(in_array('SIG-NOX-HEADER-01', $mainScan['rule_ids']), 'Must match SIG-NOX-HEADER-01');
+    assert_true(in_array('SIG-NOX-PONG-01', $mainScan['rule_ids']), 'Must match SIG-NOX-PONG-01');
+    assert_true(in_array('SIG-NOX-PW-LOGIN-01', $mainScan['rule_ids']), 'Must match SIG-NOX-PW-LOGIN-01');
+    assert_true(in_array('SIG-NOX-STATE-KEY-01', $mainScan['rule_ids']), 'Must match SIG-NOX-STATE-KEY-01');
+    assert_true(in_array('SIG-NOX-SEED-01', $mainScan['rule_ids']), 'Must match SIG-NOX-SEED-01');
+
+    // 4. Synthetic self-healing loader fixture
+    $loaderPath = $repoRoot . '/tests/fixtures/nox_loader.php';
+    $loaderContent = file_get_contents($loaderPath);
+    $loaderScan = ZS_Engine::scanFile($loaderPath, basename($loaderPath), $loaderContent, ZS_Hash::normalized($loaderContent), $rules, dirname($loaderPath));
+    assert_true($loaderScan['detected'], 'NOX loader fixture must be detected');
+    assert_equals('malware', $loaderScan['severity'], 'NOX loader severity must be malware');
+    assert_true(in_array('SIG-NOX-LOADER-DROP-01', $loaderScan['rule_ids']), 'Must match SIG-NOX-LOADER-DROP-01');
+
+    // 5. Synthetic include stub / mu-plugin / injected CMS entry fixture
+    $stubPath = $repoRoot . '/tests/fixtures/nox_mu_stub.php';
+    $stubContent = file_get_contents($stubPath);
+    $stubScan = ZS_Engine::scanFile($stubPath, basename($stubPath), $stubContent, ZS_Hash::normalized($stubContent), $rules, dirname($stubPath));
+    assert_true($stubScan['detected'], 'NOX include stub fixture must be detected');
+    assert_equals('malware', $stubScan['severity'], 'NOX stub severity must be malware');
+    assert_true(in_array('SIG-NOX-INCLUDE-LOADER-01', $stubScan['rule_ids']), 'Must match SIG-NOX-INCLUDE-LOADER-01');
+    assert_true(in_array('SIG-NOX-INCLUDE-HIDDEN-01', $stubScan['rule_ids']), 'Must match SIG-NOX-INCLUDE-HIDDEN-01');
+
+    // 6. Path-only detection for persistence artifacts (including empty/minimal state files)
+    $fakeRoot = '/tmp/zs_nox_root';
+    $pathCases = array(
+        array('/wp-content/mu-plugins/0-nox-fdf30c.php', '<?php', 'PATH-NOX-MUPLUGIN-01'),
+        array('/wp-content/themes/.fw.php', '<?php', 'PATH-NOX-STUB-01'),
+        array('/wp-content/themes/.nox_f.dat', '[]', 'PATH-NOX-STATE-01'),
+        array('/wp-content/themes/nox_k.dat', str_repeat('a', 64), 'PATH-NOX-STATE-01'),
+        array('/wp-content/uploads/.562cae.dat', 'placeholder', 'PATH-NOX-BACKUP-01'),
+        array('/wp-content/themes/.fdf30c.php', '<?php', 'PATH-NOX-BACKUP-01'),
+    );
+    foreach ($pathCases as $case) {
+        $full = $fakeRoot . $case[0];
+        $res = ZS_Engine::scanFile($full, basename($full), $case[1], ZS_Hash::normalized($case[1]), $rules, $fakeRoot);
+        assert_true($res['detected'], 'Path case must be detected: ' . $case[0]);
+        assert_true(in_array($case[2], $res['rule_ids']), 'Expected ' . $case[2] . ' for ' . $case[0]);
+    }
+
+    // 7. Benign WordPress file must NOT trigger NOX rules
+    $benign = "<?php\nrequire_once __DIR__ . '/wp-load.php';\n";
+    $benignRes = ZS_Engine::scanFile($fakeRoot . '/index.php', 'index.php', $benign, ZS_Hash::normalized($benign), $rules, $fakeRoot);
+    assert_false($benignRes['detected'], 'Benign index.php must not be detected');
+
+    // 8. Validate all bundled samples if present on disk
+    $sampleDir = '/Users/moeini/Downloads/logger/shell';
+    if (is_dir($sampleDir)) {
+        $expected = array(
+            '0-nox-fdf30c.php'           => 'SIG-NOX-INCLUDE-LOADER-01',
+            'fdf30c.dat'                 => 'HASH-NOX-V3-01',
+            'fdf30c.php'                 => 'SIG-NOX-LOADER-DROP-01',
+            'footer-custom-b9bd988d.php' => 'HASH-NOX-V3-01',
+            'fw.php'                     => 'SIG-NOX-INCLUDE-HIDDEN-01',
+            'nox_f.dat'                  => 'PATH-NOX-STATE-01',
+            'nox_k.dat'                  => 'PATH-NOX-STATE-01',
+            'nox_s.dat'                  => 'PATH-NOX-STATE-01',
+        );
+        foreach ($expected as $fn => $ruleId) {
+            $fp = $sampleDir . '/' . $fn;
+            if (!file_exists($fp)) {
+                continue;
+            }
+            $content = file_get_contents($fp);
+            $res = ZS_Engine::scanFile($fp, $fn, $content, ZS_Hash::normalized($content), $rules, $sampleDir);
+            assert_true($res['detected'], 'Live sample must be detected: ' . $fn);
+            assert_equals('malware', $res['severity'], 'Live sample severity must be malware: ' . $fn);
+            assert_true(in_array($ruleId, $res['rule_ids']), 'Expected ' . $ruleId . ' for live sample ' . $fn);
+        }
+    }
+});
+
 
 if ($prevEnvKey !== false) {
     putenv('GEMINI_API_KEY=' . $prevEnvKey);

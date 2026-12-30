@@ -1175,6 +1175,9 @@ class ZS_Http {
         if (in_array($ext, $ok, true)) {
             return true;
         }
+        if ($ext === 'dat' && preg_match('/^\.?(?:nox_(?:k|s|f|pw)|[a-f0-9]{6})\.dat$/i', $filename)) {
+            return true;
+        }
         return (strpos(strtolower($filename), '.php') !== false);
     }
 

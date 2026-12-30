@@ -67,7 +67,7 @@ class ZS_Share {
 
         return array(
             'tool'        => 'ZeroShell Malware Cleaner',
-            'version'     => '1.0.0',
+            'version'     => '1.1.0',
             'created_at'  => time(),
             'total_items' => count($bundleItems),
             'includes_samples' => $includeSamples,
@@ -111,7 +111,7 @@ class ZS_Share {
 
     public static function buildMarkdownReport($bundle, $githubRepo = '') {
         $md = "### ZeroShell Malware Report\n\n";
-        $md .= "- **Scanner:** ZeroShell v1.0.0\n";
+        $md .= "- **Scanner:** ZeroShell v1.1.0\n";
         $md .= "- **Selected findings:** " . intval($bundle['total_items']) . "\n\n";
         $md .= "| Relative Path | Rule IDs | Status | Raw SHA256 |\n|---|---|---|---|\n";
         foreach ($bundle['items'] as $item) {

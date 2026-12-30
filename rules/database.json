@@ -12,6 +12,12 @@
       "sha256": "e18ac69938a198263576c23547a9cbbcbf93202a6ff0e4da3177d4ddd9d9f88b",
       "name": "Ngiler SH3LL 360 WebShell",
       "reason_key": "hash_ngiler"
+    },
+    {
+      "id": "HASH-NOX-V3-01",
+      "sha256": "cf2f6239b477df9b91a7e69c564eb3a4e3cebe92eac95188172383eaf79dc0f9",
+      "name": "NOX shell v3 Persistent WebShell",
+      "reason_key": "hash_nox_v3"
     }
   ],
   "signatures": [
@@ -250,6 +256,69 @@
       "pattern": "passthru(base64_decode(",
       "name": "Obfuscated Base64 Passthru Execution",
       "reason_key": "sig_passthru_base64"
+    },
+    {
+      "id": "SIG-NOX-VERIFY-01",
+      "type": "literal_contains",
+      "pattern": "NOX-SHELL-VERIFY-OK",
+      "name": "NOX shell v3 Verification Marker",
+      "reason_key": "sig_nox_verify"
+    },
+    {
+      "id": "SIG-NOX-HEADER-01",
+      "type": "literal_contains",
+      "pattern": "NOX shell v3",
+      "name": "NOX shell v3 Identity Banner",
+      "reason_key": "sig_nox_header"
+    },
+    {
+      "id": "SIG-NOX-PONG-01",
+      "type": "literal_contains",
+      "pattern": "NOX_PONG",
+      "name": "NOX shell v3 Ping Handler",
+      "reason_key": "sig_nox_pong"
+    },
+    {
+      "id": "SIG-NOX-PW-LOGIN-01",
+      "type": "literal_contains",
+      "pattern": "$_POST['nox_pw']",
+      "name": "NOX shell v3 Password Auth Handler",
+      "reason_key": "sig_nox_pw_login"
+    },
+    {
+      "id": "SIG-NOX-STATE-KEY-01",
+      "type": "literal_contains",
+      "pattern": ".nox_k.dat",
+      "name": "NOX shell v3 Token State Reference",
+      "reason_key": "sig_nox_state_key"
+    },
+    {
+      "id": "SIG-NOX-SEED-01",
+      "type": "literal_contains",
+      "pattern": "md5($seed . 'nox24')",
+      "name": "NOX shell v3 Hidden Filename Seed",
+      "reason_key": "sig_nox_seed"
+    },
+    {
+      "id": "SIG-NOX-LOADER-DROP-01",
+      "type": "regex",
+      "pattern": "/\\$t='[^']+\\/(?:functions|template|header-custom|footer-custom)-[a-f0-9]{8}\\.php';\\s*\\$b=array\\s*\\([^;]*\\.[a-f0-9]{6}\\.dat/is",
+      "name": "NOX shell v3 Self-Healing Backup Loader",
+      "reason_key": "sig_nox_loader_drop"
+    },
+    {
+      "id": "SIG-NOX-INCLUDE-LOADER-01",
+      "type": "regex",
+      "pattern": "/@include_once\\s+['\"][^'\"]*\\/\\.[a-f0-9]{6}\\.php['\"]\\s*;/i",
+      "name": "NOX shell v3 Hidden Loader Injection (@include_once)",
+      "reason_key": "sig_nox_include_loader"
+    },
+    {
+      "id": "SIG-NOX-INCLUDE-HIDDEN-01",
+      "type": "regex",
+      "pattern": "/@include_once\\s+['\"][^'\"]*\\/(?:functions|template|header-custom|footer-custom)-[a-f0-9]{8}\\.php['\"]\\s*;/i",
+      "name": "NOX shell v3 Hidden Copy Include Stub",
+      "reason_key": "sig_nox_include_hidden"
     }
   ],
   "structural": [
@@ -320,6 +389,34 @@
       "pattern": "/\\.(js|css|png|jpg|jpeg|gif|ico|txt|svg)\\.php$/i",
       "name": "Dangerous Double Extension",
       "reason_key": "path_double_ext"
+    },
+    {
+      "id": "PATH-NOX-MUPLUGIN-01",
+      "type": "path_regex",
+      "pattern": "/\\/0-nox-[a-f0-9]{6}\\.php$/i",
+      "name": "NOX shell v3 MU-Plugin Persistence Loader",
+      "reason_key": "path_nox_muplugin"
+    },
+    {
+      "id": "PATH-NOX-STUB-01",
+      "type": "path_regex",
+      "pattern": "/\\/\\.fw\\.php$/i",
+      "name": "NOX shell v3 Rewrite Target Stub (.fw.php)",
+      "reason_key": "path_nox_stub"
+    },
+    {
+      "id": "PATH-NOX-STATE-01",
+      "type": "path_regex",
+      "pattern": "/\\/\\.?nox_(?:k|s|f|pw)\\.dat$/i",
+      "name": "NOX shell v3 State File",
+      "reason_key": "path_nox_state"
+    },
+    {
+      "id": "PATH-NOX-BACKUP-01",
+      "type": "path_regex",
+      "pattern": "/\\/(?:themes|uploads)\\/\\.[a-f0-9]{6}\\.(?:php|dat)$/i",
+      "name": "NOX shell v3 Hidden Backup/Loader File",
+      "reason_key": "path_nox_backup"
     }
   ]
 }

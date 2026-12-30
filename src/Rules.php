@@ -47,14 +47,15 @@ class ZS_Rules {
         $allowedTypes = array(
             'literal_contains', 'regex', 'normalized_hash', 'goto_hex',
             'goto_eval', 'ascii_range_decoder', 'goto_math_index', 'heavy_hex_octal',
-            'languages_fake_php', 'uploads_php', 'rogue_core_path', 'double_extension'
+            'languages_fake_php', 'uploads_php', 'rogue_core_path', 'double_extension',
+            'path_regex'
         );
 
         if (!in_array($type, $allowedTypes, true)) {
             return false;
         }
 
-        if (in_array($type, array('literal_contains', 'regex', 'normalized_hash'), true)) {
+        if (in_array($type, array('literal_contains', 'regex', 'normalized_hash', 'path_regex'), true)) {
             if (!isset($rule['pattern']) || !is_string($rule['pattern']) || $rule['pattern'] === '') {
                 return false;
             }
@@ -64,7 +65,7 @@ class ZS_Rules {
             if (strlen($rule['pattern']) > 2048) {
                 return false;
             }
-            if ($type === 'regex') {
+            if ($type === 'regex' || $type === 'path_regex') {
                 $pattern = $rule['pattern'];
                 if (preg_match('/\/[a-zA-Z]*e[a-zA-Z]*$/', $pattern)) {
                     return false;
